@@ -42,13 +42,23 @@ details p{text-align:left;background:var(--card);border-radius:14px;padding:.8re
 .flake{position:fixed;top:-2em;z-index:5;pointer-events:none;color:#fff;text-shadow:0 0 4px #5b8dd9;animation:fall linear infinite}
 @keyframes fall{to{transform:translate(3rem,110vh) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.flake{display:none}}
+body{background:radial-gradient(60% 18% at 15% 104%,var(--snow) 98%,transparent),radial-gradient(75% 22% at 90% 108%,var(--snow2) 98%,transparent),radial-gradient(50rem 22rem at 80% 8%,var(--aur),transparent 70%),radial-gradient(40rem 25rem at 0 35%,var(--aur2),transparent 70%),linear-gradient(var(--sky1),var(--sky2));background-attachment:fixed}
+:root{--sky1:#cfe3fb;--sky2:#eef6ff;--snow:#fff;--snow2:#f7fbff;--aur:#9be8e055;--aur2:#c3b5ff55}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--sky1:#070b24;--sky2:#17305c;--snow:#3d5a8a;--snow2:#2c4673;--aur:#2ee6b040;--aur2:#7b5cff45}}
+:root[data-theme="dark"]{--sky1:#070b24;--sky2:#17305c;--snow:#3d5a8a;--snow2:#2c4673;--aur:#2ee6b040;--aur2:#7b5cff45}
+.logo{position:relative;display:inline-block;padding:.35rem .2rem 0}
+.logo b{background:linear-gradient(#8fd3ff,#3f7fe0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo svg{position:absolute;left:-.35rem;top:-.1rem;width:1.3rem;transform:rotate(-20deg)}
+.flake{opacity:.5}
+:root:root:root{color-scheme:dark;--bg:#000;--card:#121212;--ink:#f2f2f2;--mute:#a0a0a0;--line:#333;--acc:#8ea6ff;--on:#000;--bad:#ff8a80;--ok:#6fd69b}
+body{background:#000}
 </style></head><body>
-<header>kl<span>.site</span></header>
-<details><summary>Добавить в Safari</summary><p>На iPhone откройте эту страницу в Safari, нажмите «Поделиться», затем «На экран “Домой”». Чтобы сохранить в закладки, выберите «Добавить закладку».</p></details>
+<header><span class="logo"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M3 15C5 6 11 1 17 3c3 1 4 4 4 8l-4-3 1 7z" fill="#d92d3a"/><rect x="1" y="14" width="20" height="5" rx="2.5" fill="#fff"/><circle cx="21" cy="11" r="3" fill="#fff"/></svg><b>kl.site</b></span> 🎄</header>
 <main>
 <h1>Кто звонил?</h1>
 <form id="s"><input id="q" type="tel" inputmode="tel" placeholder="+7 900 000-00-00" aria-label="Номер телефона" autocomplete="off">
 <button>Проверить номер</button></form>
+<a id="sp" href="https://www.spravportal.ru/services/who-calls" target="_blank" rel="noopener" style="display:block;margin-top:.8rem;padding:.85rem;text-align:center;font-weight:600;text-decoration:none;color:var(--acc);background:var(--card);border:2px solid var(--acc);border-radius:12px">Узнать данные о номере</a>
 <p class="m" id="msg" role="status">Введите номер. Для примера: +7 900 000-00-01 или +7 900 000-00-02.</p>
 <section id="res" hidden>
 <h2 id="num"></h2><small id="kind"></small><div id="op" role="status"></div><div class="v" id="verdict"></div>
@@ -59,9 +69,10 @@ details p{text-align:left;background:var(--card);border-radius:14px;padding:.8re
 const $=id=>document.getElementById(id);
 const demo=[{n:"79000000001",cat:"Мошенники",text:"Пример: представились службой безопасности банка и просили код из СМС.",t:0},{n:"79000000002",cat:"Доставка или услуги",text:"Пример: курьер уточнял время доставки.",t:0}];
 const local=[];let db=null,cur="";
-for(let i=0;i<45;i++){const f=document.createElement("span");f.className="flake";f.textContent="❄";f.setAttribute("aria-hidden","true");const d=7+Math.random()*9;f.style.cssText=`left:${Math.random()*96}%;font-size:${.5+Math.random()}rem;animation-duration:${d}s;animation-delay:-${Math.random()*d}s`;document.body.append(f)}
+for(let i=0;i<45;i++){const f=document.createElement("span");f.className="flake";f.textContent="❄";f.setAttribute("aria-hidden","true");const d=7+Math.random()*9;f.style.cssText=`left:${Math.random()*96}%;font-size:${.35+Math.random()*.4}rem;animation-duration:${d}s;animation-delay:-${Math.random()*d}s`;document.body.append(f)}
 const ready=(async()=>{try{db=await window.claude?.use("db")??null}catch(e){}})();
 const norm=v=>{let d=v.replace(/\D/g,"");if(d.length===10)d="7"+d;if(d.length===11&&d[0]==="8")d="7"+d.slice(1);return /^7\d{10}$/.test(d)?d:null};
+$("q").oninput=$("sp").onclick=()=>{const n=norm($("q").value);$("sp").href="https://www.spravportal.ru/services/who-calls"+(n?"/num/"+n:"")};
 const fmt=n=>`+7 ${n.slice(1,4)} ${n.slice(4,7)}-${n.slice(7,9)}-${n.slice(9)}`;
 async function show(n){
 cur=n;$("res").hidden=false;
@@ -73,7 +84,7 @@ const i=m.lookup("+"+n);
 if(!i){$("op").textContent="Этого номера нет в реестре.";return}
 const o=i.operator.brand?.name||i.operator.name,place=[i.locality,i.region].filter(Boolean).join(", ");
 $("op").style.whiteSpace="pre-line";
-$("op").textContent=`Оператор: ${o}\nРегион выдачи: ${place}\nПо реестру Минцифры на ${new Date(m.updated).toLocaleDateString("ru-RU")}. Это не текущее местоположение звонящего, а оператор мог смениться при переносе номера.`;
+$("op").textContent=`Оператор: ${o}\nРегион выдачи: ${place}`;
 }).catch(()=>{if(cur===n)$("op").textContent="Не удалось загрузить реестр. Проверьте связь и нажмите поиск ещё раз."});
 $("kind").textContent=code[0]==="9"?"Мобильный номер":code==="800"?"Бесплатный номер 8-800":code==="495"||code==="499"?"Городской номер, Москва":code==="812"?"Городской номер, Санкт-Петербург":"Код "+code;
 const query=encodeURIComponent(`"+${n}" OR "8${n.slice(1)}" кто звонил`);
@@ -86,7 +97,7 @@ if(cur!==n)return;
 render(rows,failed)}
 function render(rows,failed){
 const v=$("verdict");
-if(!rows.length){v.textContent=failed?"Не удалось загрузить отзывы. Попробуйте ещё раз.":"Отзывов пока нет. Это не значит, что номер безопасен.";return}
+if(!rows.length){v.textContent=failed?"Не удалось загрузить отзывы. Попробуйте ещё раз.":"";return}
 const c={};rows.forEach(r=>c[r.cat]=(c[r.cat]||0)+1);
 const top=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
 v.textContent=`Чаще всего пишут: ${top} (${c[top]} из ${rows.length})`;
