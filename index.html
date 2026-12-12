@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кто звонил?</title>
+<meta name="claude:search" content="Прототип сайта проверки телефонных номеров России (+7). Можно найти номер и прочитать отзывы о звонках. Определитель номера, справочник спам-звонков.">
+<style>
+:root{color-scheme:light;--bg:#eef1f6;--card:#fff;--ink:#14213d;--mute:#5a6580;--line:#cdd4e1;--acc:#2446c7;--on:#fff;--bad:#b3261e;--ok:#1d7a46;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10141f;--card:#1a2030;--ink:#e8ecf6;--mute:#9aa5bf;--line:#333d55;--acc:#8ea6ff;--on:#10141f;--bad:#ff8a80;--ok:#6fd69b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10141f;--card:#1a2030;--ink:#e8ecf6;--mute:#9aa5bf;--line:#333d55;--acc:#8ea6ff;--on:#10141f;--bad:#ff8a80;--ok:#6fd69b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:2rem 1rem}
+h1{font-size:2.2rem;margin:0 0 1rem}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.7rem;width:100%}
+#q{font-size:1.6rem;font-variant-numeric:tabular-nums;border:2px solid var(--acc)}
+button{background:var(--acc);color:var(--on);border:0;font-weight:600;margin-top:.6rem;cursor:pointer}
+section{background:var(--card);border-radius:12px;padding:1rem;margin-top:1rem}
+h2{margin:0;font-size:1.3rem}
+.v{font-weight:700}.bad{color:var(--bad)}.ok{color:var(--ok)}
+article{border-top:1px solid var(--line);padding:.6rem 0;overflow-wrap:anywhere}
+small,p.m{color:var(--mute)}
+form>*{margin-top:.6rem}
+[hidden]{display:none}
+header{padding:1rem 1.25rem;font-size:1.4rem;font-weight:800;letter-spacing:-.02em}
+header span{color:var(--acc)}
+main{padding-top:1rem}
+h1{font-size:clamp(2.2rem,9vw,3.4rem);line-height:1.05;letter-spacing:-.03em;text-align:center}
+#s{background:var(--card);padding:1rem;border-radius:20px;box-shadow:0 12px 32px #14213d22}
+#q{text-align:center;border-radius:12px}
+button{border-radius:12px;padding:.85rem}
+#msg{text-align:center}
+section{border-radius:20px;padding:1.25rem}
+.links{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
+.links a{color:var(--acc);border:1px solid var(--line);border-radius:99px;padding:.35rem .8rem;text-decoration:none}
+body{min-height:100vh;background:radial-gradient(40rem 30rem at 0 0,#4f7cff66,transparent 70%),radial-gradient(35rem 30rem at 100% 20%,#b45cff55,transparent 70%),radial-gradient(45rem 35rem at 50% 100%,#22c7b855,transparent 70%),var(--bg);background-attachment:fixed}
+#s,section{border:1px solid var(--line)}
+button{background:linear-gradient(100deg,#3155e7,#7a3fd1);color:#fff}
+details{max-width:32rem;margin:0 auto;padding:0 1.25rem;text-align:right}
+summary{display:inline-block;list-style:none;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:.45rem 1rem;font-weight:600}
+summary::-webkit-details-marker{display:none}
+details p{text-align:left;background:var(--card);border-radius:14px;padding:.8rem 1rem}
+.flake{position:fixed;top:-2em;z-index:5;pointer-events:none;color:#fff;text-shadow:0 0 4px #5b8dd9;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(3rem,110vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.flake{display:none}}
+</style></head><body>
+<header>kl<span>.site</span></header>
+<details><summary>Добавить в Safari</summary><p>На iPhone откройте эту страницу в Safari, нажмите «Поделиться», затем «На экран “Домой”». Чтобы сохранить в закладки, выберите «Добавить закладку».</p></details>
+<main>
+<h1>Кто звонил?</h1>
+<form id="s"><input id="q" type="tel" inputmode="tel" placeholder="+7 900 000-00-00" aria-label="Номер телефона" autocomplete="off">
+<button>Проверить номер</button></form>
+<p class="m" id="msg" role="status">Введите номер. Для примера: +7 900 000-00-01 или +7 900 000-00-02.</p>
+<section id="res" hidden>
+<h2 id="num"></h2><small id="kind"></small><div id="op" role="status"></div><div class="v" id="verdict"></div>
+<div class="links"><a id="ya" target="_blank" rel="noopener">Искать в Яндексе</a><a id="go" target="_blank" rel="noopener">Искать в Google</a></div><div id="list"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const demo=[{n:"79000000001",cat:"Мошенники",text:"Пример: представились службой безопасности банка и просили код из СМС.",t:0},{n:"79000000002",cat:"Доставка или услуги",text:"Пример: курьер уточнял время доставки.",t:0}];
+const local=[];let db=null,cur="";
+for(let i=0;i<45;i++){const f=document.createElement("span");f.className="flake";f.textContent="❄";f.setAttribute("aria-hidden","true");const d=7+Math.random()*9;f.style.cssText=`left:${Math.random()*96}%;font-size:${.5+Math.random()}rem;animation-duration:${d}s;animation-delay:-${Math.random()*d}s`;document.body.append(f)}
+const ready=(async()=>{try{db=await window.claude?.use("db")??null}catch(e){}})();
+const norm=v=>{let d=v.replace(/\D/g,"");if(d.length===10)d="7"+d;if(d.length===11&&d[0]==="8")d="7"+d.slice(1);return /^7\d{10}$/.test(d)?d:null};
+const fmt=n=>`+7 ${n.slice(1,4)} ${n.slice(4,7)}-${n.slice(7,9)}-${n.slice(9)}`;
+async function show(n){
+cur=n;$("res").hidden=false;
+const code=n.slice(1,4);
+$("op").textContent="Определяем оператора…";
+import("https://cdn.jsdelivr.net/npm/phoneoperator@0.3.0/dist/full.js/+esm").then(m=>{
+if(cur!==n)return;
+const i=m.lookup("+"+n);
+if(!i){$("op").textContent="Этого номера нет в реестре.";return}
+const o=i.operator.brand?.name||i.operator.name,place=[i.locality,i.region].filter(Boolean).join(", ");
+$("op").style.whiteSpace="pre-line";
+$("op").textContent=`Оператор: ${o}\nРегион выдачи: ${place}\nПо реестру Минцифры на ${new Date(m.updated).toLocaleDateString("ru-RU")}. Это не текущее местоположение звонящего, а оператор мог смениться при переносе номера.`;
+}).catch(()=>{if(cur===n)$("op").textContent="Не удалось загрузить реестр. Проверьте связь и нажмите поиск ещё раз."});
+$("kind").textContent=code[0]==="9"?"Мобильный номер":code==="800"?"Бесплатный номер 8-800":code==="495"||code==="499"?"Городской номер, Москва":code==="812"?"Городской номер, Санкт-Петербург":"Код "+code;
+const query=encodeURIComponent(`"+${n}" OR "8${n.slice(1)}" кто звонил`);
+$("ya").href="https://yandex.ru/search/?text="+query;$("go").href="https://www.google.com/search?q="+query;$("num").textContent=fmt(n);$("verdict").textContent="Ищем…";$("verdict").className="v";$("list").textContent="";$("msg").textContent="";
+let rows=demo.concat(local).filter(r=>r.n===n);
+await Promise.race([ready,new Promise(r=>setTimeout(r,3000))]);
+let failed=false;
+if(db){try{const s=await db.collection("reviews").where("n","==",n).limit(100).get();rows=rows.concat(s.docs.map(d=>d.data()))}catch(e){failed=true}}
+if(cur!==n)return;
+render(rows,failed)}
+function render(rows,failed){
+const v=$("verdict");
+if(!rows.length){v.textContent=failed?"Не удалось загрузить отзывы. Попробуйте ещё раз.":"Отзывов пока нет. Это не значит, что номер безопасен.";return}
+const c={};rows.forEach(r=>c[r.cat]=(c[r.cat]||0)+1);
+const top=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];
+v.textContent=`Чаще всего пишут: ${top} (${c[top]} из ${rows.length})`;
+v.className="v "+(top==="Мошенники"?"bad":top==="Доставка или услуги"?"ok":"");
+$("list").textContent="";
+rows.sort((a,b)=>b.t-a.t).forEach(r=>{const a=document.createElement("article"),h=document.createElement("b"),p=document.createElement("div");h.textContent=r.cat+(r.t?", "+new Date(r.t).toLocaleDateString("ru-RU"):"");p.textContent=r.text;a.append(h,p);$("list").append(a)})}
+$("s").onsubmit=e=>{e.preventDefault();const n=norm($("q").value);if(!n){$("res").hidden=true;cur="";$("msg").textContent="Нужно 10 цифр после +7, например +7 900 000-00-01.";return}show(n)};
+</script></body></html>
